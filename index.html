@@ -1,0 +1,177 @@
+// the link provided there shows 404 error
+const items = [
+  {
+    id: "item1",
+    itemName: "Butter Roti",
+    rate: 20,
+    taxes: [
+      {
+        name: "Service Charge",
+        rate: 10,
+        isInPercent: 'Y'
+      }
+    ],
+    category: {
+      categoryId: "C2"
+    }
+  },
+  {
+    id: "item2",
+    itemName: "Paneer Butter Masala",
+    rate: 50,
+    taxes: [
+      {
+        name: "Service Charge",
+        rate: 10,
+        isInPercent: 'Y'
+      },
+      {
+        name: "GST",
+        rate: 5,
+        isInPercent: 'Y'
+      }
+    ],
+    category: {
+      categoryId: "C1"
+    }
+  }
+];
+
+const categories = [
+  {
+    id: "C1",
+    categoryName: "Platters",
+    superCategory: {
+      superCategoryName: "South Indian",
+      id: "SC1"
+    }
+  },
+  {
+    id: "C2",
+    categoryName: "Breads",
+    superCategory: {
+      superCategoryName: "North Indian",
+      id: "SC2"
+    }
+  }
+];
+
+const bill = {
+  id: "B1",
+  billNumber: 1,
+  opentime: "06 Nov 2020 14:19",
+  customerName: "CodeQuotient",
+  billItems: [
+    {
+      id: "item2",
+      quantity: 3,
+      discount: {
+        rate: 10,
+        isInPercent: 'Y'
+      }
+    },
+    {
+      id: "item1",
+      quantity: 2,
+      discount: {
+        rate: 5,
+        isInPercent: 'N'
+      }
+    }
+  ]
+};
+
+// Helper: Find item by id
+function findItemById(id) {
+  return items.find(i => i.id === id);
+}
+
+// Helper: Find category by id
+function findCategoryById(id) {
+  return categories.find(c => c.id === id);
+}
+
+// Task 1: Basic bill with id, name, quantity
+function getBasicBill(bill) {
+  return {
+    id: bill.id,
+    billNumber: bill.billNumber,
+    opentime: bill.opentime,
+    customerName: bill.customerName,
+    billItems: bill.billItems.map(bi => {
+      const item = findItemById(bi.id);
+      return {
+        id: bi.id,
+        name: item ? item.itemName : "",
+        quantity: bi.quantity
+      };
+    })
+  };
+}
+
+// Task 2: Detailed bill with amount, taxes, discount, category names, total amount
+function getDetailedBill(bill) {
+  let totalAmount = 0;
+
+  const detailedItems = bill.billItems.map(bi => {
+    const item = findItemById(bi.id);
+    if (!item) return null;
+
+    const category = findCategoryById(item.category.categoryId) || {};
+    const superCategoryName = category.superCategory ? category.superCategory.superCategoryName : "";
+
+    // Calculate base amount = rate * quantity
+    let baseAmount = item.rate * bi.quantity;
+
+    // Apply discount
+    if (bi.discount) {
+      if (bi.discount.isInPercent === 'Y') {
+        baseAmount -= (baseAmount * bi.discount.rate) / 100;
+      } else {
+        baseAmount -= bi.discount.rate;
+      }
+    }
+
+    // Calculate tax amount on discounted baseAmount
+    let taxAmount = 0;
+    if (item.taxes && item.taxes.length) {
+      item.taxes.forEach(tax => {
+        if (tax.isInPercent === 'Y') {
+          taxAmount += (baseAmount * tax.rate) / 100;
+        } else {
+          taxAmount += tax.rate;
+        }
+      });
+    }
+
+    const amount = baseAmount + taxAmount;
+    totalAmount += amount;
+
+    return {
+      id: bi.id,
+      name: item.itemName,
+      quantity: bi.quantity,
+      discount: bi.discount,
+      taxes: item.taxes,
+      amount: parseFloat(amount.toFixed(2)),
+      superCategoryName,
+      categoryName: category.categoryName || ""
+    };
+  }).filter(Boolean);
+
+  return {
+    id: bill.id,
+    billNumber: bill.billNumber,
+    opentime: bill.opentime,
+    customerName: bill.customerName,
+    billItems: detailedItems,
+    "Total Amount": parseFloat(totalAmount.toFixed(2))
+  };
+}
+
+// Example usage:
+console.log("Task 1 Result:");
+console.log(JSON.stringify(getBasicBill(bill), null, 2));
+
+console.log("\nTask 2 Result:");
+console.log(JSON.stringify(getDetailedBill(bill), null, 2));
